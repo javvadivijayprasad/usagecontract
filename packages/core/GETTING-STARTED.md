@@ -50,6 +50,37 @@ afterAll(() => record.flush('web-app', { dir: './profiles' }));
 // use `api` in your tests as usual
 ```
 
+Using **got** (`installGot` returns a recording instance of `got`):
+
+```js
+const { record } = require('usagecontract');
+const got = require('got');
+const spec = require('./specs/orders.openapi.json');
+
+const client = record.installGot(got, spec);
+beforeAll(() => { record.start({ provider: 'orders', specRef: 'orders@1.0.0' }); });
+afterAll(() => record.flush('web-app', { dir: './profiles' }));
+
+// use `client` instead of `got` in your tests, and pass responseType: 'json' so bodies
+// are parsed as objects (that's what recording inspects):
+// const resp = await client(url, { responseType: 'json' });
+```
+
+Using **undici** (`installUndici` returns a recording wrapper around `undici.request`):
+
+```js
+const { record } = require('usagecontract');
+const spec = require('./specs/orders.openapi.json');
+
+const request = record.installUndici(require('undici'), spec);
+beforeAll(() => { record.start({ provider: 'orders', specRef: 'orders@1.0.0' }); });
+afterAll(() => record.flush('web-app', { dir: './profiles' }));
+
+// use `request` instead of `undici.request` in your tests; read the body with json():
+// const { body } = await request(url);
+// const data = await body.json();
+```
+
 Works with any test runner (Jest, Vitest, `node --test`, Mocha). `record.start`/`flush` just need
 to bracket the run.
 
