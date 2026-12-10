@@ -47,3 +47,30 @@ test('-v prints the package version and returns 0', () => {
   try { assert.strictEqual(main(['-v']), 0); } finally { console.log = o; }
   assert.strictEqual(out.trim(), pkg.version);
 });
+test('verify --json outputs { ok: true, incompatible: [] } and returns 0 when compatible', () => {
+  const d = fixture();
+  let out = '';
+  const o = console.log; console.log = (s) => { out += (s == null ? '' : s) + '\n'; };
+  let code;
+  try { code = main(['verify', '--spec', path.join(d, 'base.json'), '--profiles', path.join(d, 'profiles'), '--json']); } finally { console.log = o; }
+  assert.strictEqual(code, 0);
+  const parsed = JSON.parse(out);
+  assert.strictEqual(parsed.ok, true);
+  assert.deepStrictEqual(parsed.incompatible, []);
+});
+test('verify --json outputs { ok: false, incompatible: [...] } and returns 1 when incompatible', () => {
+  const d = fixture();
+  let out = '';
+  const o = console.log; console.log = (s) => { out += (s == null ? '' : s) + '\n'; };
+  let code;
+  try { code = main(['verify', '--spec', path.join(d, 'next.json'), '--profiles', path.join(d, 'profiles'), '--json']); } finally { console.log = o; }
+  assert.strictEqual(code, 1);
+  const parsed = JSON.parse(out);
+  assert.strictEqual(parsed.ok, false);
+  assert.strictEqual(parsed.incompatible.length, 1);
+  assert.strictEqual(parsed.incompatible[0].consumer, 'web-app');
+  assert.ok(Array.isArray(parsed.incompatible[0].violations) && parsed.incompatible[0].violations.length > 0);
+});
+test('verify --json returns 2 when required flags are missing', () => {
+  assert.strictEqual(quiet(() => main(['verify', '--json'])), 2);
+});
