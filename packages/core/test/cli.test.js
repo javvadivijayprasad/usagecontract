@@ -47,3 +47,27 @@ test('-v prints the package version and returns 0', () => {
   try { assert.strictEqual(main(['-v']), 0); } finally { console.log = o; }
   assert.strictEqual(out.trim(), pkg.version);
 });
+test('can-i-deploy --quiet prints verdict without coverage block and preserves exit codes', () => {
+  const d = fixture();
+  const capture = (argv) => {
+    let out = '';
+    const o = console.log, e = console.error;
+    console.log = (s) => { out += (s == null ? '' : s) + '\n'; };
+    console.error = () => {};
+    try { return { code: main(argv), out }; } finally { console.log = o; console.error = e; }
+  };
+
+  const safe = capture(['can-i-deploy', '--base', path.join(d, 'base.json'), '--candidate', path.join(d, 'base.json'), '--profiles', path.join(d, 'profiles'), '--quiet']);
+  assert.strictEqual(safe.code, 0);
+  assert.ok(safe.out.includes('SAFE:'));
+  assert.ok(!safe.out.includes('coverage (verdict confidence):'));
+
+  const breaking = capture(['can-i-deploy', '--base', path.join(d, 'base.json'), '--candidate', path.join(d, 'next.json'), '--profiles', path.join(d, 'profiles'), '--quiet']);
+  assert.strictEqual(breaking.code, 1);
+  assert.ok(breaking.out.includes('BREAKING:'));
+  assert.ok(breaking.out.includes('web-app'));
+  assert.ok(!breaking.out.includes('coverage (verdict confidence):'));
+
+  const badArgs = capture(['can-i-deploy', '--base', 'nope.json', '--candidate', 'nope.json', '--profiles', 'nope', '--quiet']);
+  assert.strictEqual(badArgs.code, 2);
+});
