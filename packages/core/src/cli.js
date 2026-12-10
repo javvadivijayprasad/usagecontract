@@ -18,7 +18,7 @@ const HELP = [
   '',
   'Commands:',
   '  can-i-deploy --candidate <spec> [--base <spec> | --registry <dir> [--provider <name>]]',
-  '               --profiles <dir> [--min-coverage <0-100>] [--json]',
+  '               --profiles <dir> [--min-coverage <0-100>] [--quiet] [--json]',
   '      Fail (exit 1) if the candidate spec breaks any recorded consumer. The baseline is',
   '      either --base (one spec) or resolved per-consumer from --registry by its specRef.',
   '',
@@ -84,8 +84,10 @@ function canIDeploy(o) {
       if (safe.length) console.log('  safe: ' + safe.join(', '));
     } else console.log('SAFE: candidate breaks none of ' + (rows.length - skipped.length) + ' consumer(s).');
     for (const s of skipped) console.log('  skipped ' + s.consumer + ': ' + s.reason);
-    console.log('coverage (verdict confidence):');
-    for (const r of rows) { if (r.skipped) continue; const low = r.coveragePct < WARN; console.log('  ' + (low ? '! ' : '  ') + r.consumer.padEnd(14) + pct(r.coveragePct) + (low && r.unread.length ? '  unread: ' + r.unread.slice(0, 6).join(', ') : '')); }
+    if (!o.quiet) {
+      console.log('coverage (verdict confidence):');
+      for (const r of rows) { if (r.skipped) continue; const low = r.coveragePct < WARN; console.log('  ' + (low ? '! ' : '  ') + r.consumer.padEnd(14) + pct(r.coveragePct) + (low && r.unread.length ? '  unread: ' + r.unread.slice(0, 6).join(', ') : '')); }
+    }
     if (covFail) console.log('FAIL: coverage below --min-coverage threshold.');
   });
   return (affected.length > 0 || covFail) ? 1 : 0;
