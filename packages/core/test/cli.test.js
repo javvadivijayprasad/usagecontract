@@ -47,3 +47,16 @@ test('-v prints the package version and returns 0', () => {
   try { assert.strictEqual(main(['-v']), 0); } finally { console.log = o; }
   assert.strictEqual(out.trim(), pkg.version);
 });
+test('verify returns 0 when spec satisfies all profiles', () => {
+  const d = fixture();
+  assert.strictEqual(quiet(() => main(['verify', '--spec', path.join(d, 'base.json'), '--profiles', path.join(d, 'profiles')])), 0);
+});
+test('verify returns 1 when spec is missing a consumed field', () => {
+  const d = fixture();
+  assert.strictEqual(quiet(() => main(['verify', '--spec', path.join(d, 'next.json'), '--profiles', path.join(d, 'profiles')])), 1);
+});
+test('verify returns 2 when --spec or --profiles is missing', () => {
+  const d = fixture();
+  assert.strictEqual(quiet(() => main(['verify', '--spec', path.join(d, 'base.json')])), 2);
+  assert.strictEqual(quiet(() => main(['verify', '--profiles', path.join(d, 'profiles')])), 2);
+});
